@@ -1,17 +1,17 @@
 {
-  "calls": 3628,
-  "input_tokens": 1764688,
-  "output_tokens": 450307,
-  "cost_yuan": 3.766024,
+  "calls": 3638,
+  "input_tokens": 1769644,
+  "output_tokens": 451541,
+  "cost_yuan": 3.773887,
   "error_calls": 43,
-  "avg_cost_per_call_yuan": 0.001038,
+  "avg_cost_per_call_yuan": 0.001037,
   "by_purpose": [
     {
       "purpose": "analyze",
-      "calls": 3622,
-      "input_tokens": 1762375,
-      "output_tokens": 449322,
-      "cost_yuan": 3.7566711806999997
+      "calls": 3632,
+      "input_tokens": 1767331,
+      "output_tokens": 450556,
+      "cost_yuan": 3.7645342886999997
     },
     {
       "purpose": "ask",
@@ -24,8 +24,8 @@
   "daily": [
     {
       "day": "2026-12-09",
-      "calls": 20,
-      "cost_yuan": 0.024361172099999998
+      "calls": 30,
+      "cost_yuan": 0.032224280099999995
     },
     {
       "day": "2026-12-08",
@@ -101,5 +101,5 @@
   "estimated": true,
   "peak_now": false,
   "unit_note": "按 DeepSeek 官方价目表估算（含峰谷与缓存价），实际以账户账单为准",
-  "generated_at": "2026-12-09T16:22:14.244028+00:00"
+  "generated_at": "2026-12-09T16:24:44.347271+00:00"
 }
