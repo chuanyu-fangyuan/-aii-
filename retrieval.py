@@ -16,6 +16,8 @@ import numpy as np
 from rank_bm25 import BM25Okapi
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+# 默认 SQLite 库路径。search/search_pure_vector 优先读 NEWS_DB_PATH 环境变量
+# （评测时注入 fixture 库，见 evals/build_fixture.py），未设时回落到这里。
 SQLITE_PATH = os.path.join(BASE_DIR, "data", "news.db")
 
 RRF_K = 60
@@ -84,6 +86,25 @@ def _bm25_search(bm25: BM25Okapi, query: str, top_k: int) -> List[int]:
     return [(int(idx), float(scores[idx])) for idx in indices if scores[idx] > 0]
 
 
+def _reference_now() -> datetime:
+    """检索参考时间
+
+    默认用真实当前时间。评测时通过 EVAL_REFERENCE_TIME 环境变量锁定，
+    让时效衰减因子不随运行时间漂移 —— 见 evals/build_fixture.py。
+    格式：ISO 8601（如 2026-09-23T00:00:00+00:00）。
+    """
+    ref = os.environ.get("EVAL_REFERENCE_TIME")
+    if ref:
+        try:
+            dt = datetime.fromisoformat(ref.replace("Z", "+00:00"))
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=timezone.utc)
+            return dt
+        except ValueError:
+            pass
+    return datetime.now(timezone.utc)
+
+
 def _time_decay_factor(published_at: Optional[str], now: datetime) -> float:
     if not published_at:
         return 0.5
@@ -122,7 +143,7 @@ def _get_model():
 
 
 def search(query: str, top_k: int = 5, vector_factor: int = 3) -> List[SearchResult]:
-    conn = sqlite3.connect(SQLITE_PATH)
+    conn = sqlite3.connect(os.environ.get("NEWS_DB_PATH") or SQLITE_PATH)
     conn.row_factory = sqlite3.Row
 
     rows = _load_indexed_docs(conn)
@@ -150,7 +171,7 @@ def search(query: str, top_k: int = 5, vector_factor: int = 3) -> List[SearchRes
 
     fused = _rrf_fusion(vector_results, bm25_results)
 
-    now = datetime.now(timezone.utc)
+    now = _reference_now()
     results = []
     for idx, rrf_score in fused:
         r = row_by_idx[idx]
@@ -178,7 +199,7 @@ def search(query: str, top_k: int = 5, vector_factor: int = 3) -> List[SearchRes
 
 
 def search_pure_vector(query: str, top_k: int = 5) -> List[SearchResult]:
-    conn = sqlite3.connect(SQLITE_PATH)
+    conn = sqlite3.connect(os.environ.get("NEWS_DB_PATH") or SQLITE_PATH)
     conn.row_factory = sqlite3.Row
 
     rows = _load_indexed_docs(conn)

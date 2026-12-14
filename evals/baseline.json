@@ -1,6 +1,6 @@
 {
-  "recorded_at": "2026-09-23",
-  "note": "逐指标基线。snapshot=记录时的实测水平，tolerance=允许的抖动，floor=达标的硬下限（仅对已确认可达标的指标启用），target=尚未达到的目标值（只公示不拦截）。改动了 prompt / 检索 / 模型后请重新记录 snapshot，而不是放宽 tolerance。",
+  "recorded_at": "2026-12-14",
+  "note": "逐指标基线。snapshot=记录时的实测水平，tolerance=允许的抖动，floor=达标的硬下限（仅对已确认可达标的指标启用），target=尚未达到的目标值（只公示不拦截）。改动了 prompt / 检索 / 模型后请重新记录 snapshot，而不是放宽 tolerance。2026-12-14 起 eval_retrieval.py 改跑 evals/fixtures/news.db 冻结快照库 + EVAL_REFERENCE_TIME 锁定参考时间（见 evals/build_fixture.py），指标不再随线上数据增长 / 时间衰减漂移 —— 此前因库涨到 1 万条 + 老新闻衰减导致 recall/mrr/ndcg 单调下滑，连续误报门禁失败。本次用 fixture 重新记录，snapshot 值与 9-23 记录一致（0.26/0.39/0.2388）。",
   "rules": {
     "eval_retrieval.py": {
       "recall@k": {
@@ -8,7 +8,7 @@
         "tolerance": 0.06,
         "floor": null,
         "target": 0.65,
-        "note": "低于 Week 2 报告记录的熔断线 0.65；原因与调优方向见 evals/report_week2.md。测试集改动后此值会变。"
+        "note": "低于 Week 2 报告记录的熔断线 0.65；原因与调优方向见 evals/report_week2.md。测试集改动后此值会变。2026-12-14 起 fixture 化（evals/fixtures/news.db），指标稳定不再漂移。"
       },
       "mrr": {
         "snapshot": 0.39,

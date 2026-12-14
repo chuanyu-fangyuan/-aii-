@@ -23,6 +23,16 @@ sys.path.insert(0, BASE_DIR)
 
 DEFAULT_QUERIES = os.path.join(BASE_DIR, "evals", "retrieval_queries.jsonl")
 
+# 评测走冻结快照库 + 锁定参考时间，让指标只随代码变、不随线上数据/时间漂移。
+# 详见 evals/build_fixture.py。外部显式设了 NEWS_DB_PATH / EVAL_REFERENCE_TIME
+# 时不覆盖（方便临时切真实库调试）；fixture 库不存在时不设，回落到 data/news.db。
+FIXTURE_DB = os.path.join(BASE_DIR, "evals", "fixtures", "news.db")
+if os.path.exists(FIXTURE_DB):
+    os.environ.setdefault("NEWS_DB_PATH", FIXTURE_DB)
+    # 锁在 fixture 新闻的最新发布日附近（baseline.json 的 recorded_at=2026-09-23），
+    # 让时效衰减因子和基线记录时一致。
+    os.environ.setdefault("EVAL_REFERENCE_TIME", "2026-09-23T00:00:00+00:00")
+
 
 def load_queries(path: str) -> list:
     entries = []
