@@ -90,6 +90,7 @@ jobs:
     env:
       DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
       AI_API_BASE: ${{ vars.AI_API_BASE }}
+      HF_ENDPOINT: https://hf-mirror.com   # build_embeddings.py 要下载 bge-small-zh-v1.5
     steps:
       - uses: actions/checkout@v4
         with:
@@ -116,6 +117,16 @@ jobs:
           # 重新运行分析（以防 update 和 analyze 之间 main 被更新）
           python analyze.py
           python fetch.py --export-only
+          # 为已分析的新闻补算向量嵌入。
+          # 位置很关键：必须在 reset 之后（上面那步的成果会被 reset 丢弃）、
+          # 且在 git add 之前（embedding 要跟着 news.db 一起提交）。
+          #
+          # 为什么需要这一步：fetch.py 的 prune_old() 按 DB_RETENTION_DAYS=90 滚动删除
+          # 老新闻，而 embedding 此前只在本地手工跑 build_embeddings.py 生成、CI 从不调用，
+          # 于是 9 月那批带向量的新闻被清理后，库里向量归零 —— 检索静默失效，
+          # 直到 tests/test_tools.py 的 search_news 断言失败才暴露（2026-12-21）。
+          # 脚本是增量的（ai_status='done' AND embedding IS NULL），重复执行无副作用。
+          python build_embeddings.py
           git add data/news.db web/data.json web/stats.json web/config.js
           if git diff --cached --quiet; then
             echo "本次无新增分析结果"
@@ -155,6 +166,13 @@ jobs:
         run: |
           pip install -r requirements.txt
           pip install pytest pytest-cov ruff
+
+      # 兜底：analyze 的推送可能因并发更新失败（该步用 || 吞掉了错误），
+      # 此时 checkout 到的 main 仍然没有 embedding，而 tests/test_tools.py 的
+      # search_news 依赖真实库里的向量，会断言失败并阻断部署。
+      # 脚本幂等（增量计算，无待办记录时直接返回），analyze 已成功时这里几乎零成本。
+      - name: 补算向量嵌入（兜底，幂等）
+        run: python build_embeddings.py
 
       - name: 运行单元测试（覆盖率熔断线 50%）
         run: |

@@ -22,13 +22,31 @@ EMBEDDING_DIM = 512
 
 
 def get_conn():
-    conn = sqlite3.connect(SQLITE_PATH)
+    # 与 retrieval.py 保持一致：优先读 NEWS_DB_PATH 环境变量，
+    # 便于本地指向隔离副本验证，不影响默认路径。
+    conn = sqlite3.connect(os.environ.get("NEWS_DB_PATH") or SQLITE_PATH)
     conn.row_factory = sqlite3.Row
     existing_cols = {r[1] for r in conn.execute("PRAGMA table_info(news)").fetchall()}
     if "embedding" not in existing_cols:
         conn.execute("ALTER TABLE news ADD COLUMN embedding BLOB")
         conn.commit()
     return conn
+
+
+def report_total(conn) -> int:
+    """输出库内向量总数；为 0 时显式告警。
+
+    向量全空会让 retrieval.search() 直接返回空列表，语义检索静默失效
+    （2026-12-21 就是这样拖到单测断言失败才被发现）。这里把「空」变成
+    GitHub Actions 里的可见告警，而不是一句「无待计算记录」。
+    """
+    total = conn.execute(
+        "SELECT COUNT(*) FROM news WHERE embedding IS NOT NULL"
+    ).fetchone()[0]
+    print(f"[embedding] 库内向量总数: {total}")
+    if total == 0:
+        print("::warning::news.db 中没有任何 embedding，语义检索处于失效状态")
+    return total
 
 
 def load_model():
@@ -51,6 +69,8 @@ def build_embeddings(model, batch_size: int = 64):
 
     if not rows:
         print("[embedding] 无待计算记录")
+        report_total(conn)
+        conn.close()
         return
 
     print(f"[embedding] 待计算: {len(rows)} 条")
@@ -80,12 +100,9 @@ def build_embeddings(model, batch_size: int = 64):
     conn.commit()
 
     elapsed = time.time() - t0
-    total = conn.execute(
-        "SELECT COUNT(*) FROM news WHERE embedding IS NOT NULL"
-    ).fetchone()[0]
+    print(f"[embedding] 完成: {len(ids)} 条新计算, 耗时 {elapsed:.1f}s")
+    report_total(conn)
     conn.close()
-
-    print(f"[embedding] 完成: {len(ids)} 条新计算, 累计 {total} 条, 耗时 {elapsed:.1f}s")
 
 
 def verify_consistency(model):
