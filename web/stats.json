@@ -113,7 +113,7 @@
     }
   ],
   "estimated": true,
-  "peak_now": false,
+  "peak_now": true,
   "unit_note": "按 DeepSeek 官方价目表估算（含峰谷与缓存价），实际以账户账单为准",
-  "generated_at": "2026-12-25T04:24:38.695082+00:00"
+  "generated_at": "2026-12-25T07:22:17.242543+00:00"
 }
