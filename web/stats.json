@@ -108,12 +108,12 @@
     },
     {
       "day": "2026-12-15",
-      "calls": 46,
-      "cost_yuan": 0.03601629779999999
+      "calls": 42,
+      "cost_yuan": 0.030566735399999996
     }
   ],
   "estimated": true,
-  "peak_now": true,
+  "peak_now": false,
   "unit_note": "按 DeepSeek 官方价目表估算（含峰谷与缓存价），实际以账户账单为准",
-  "generated_at": "2026-12-29T01:24:40.877502+00:00"
+  "generated_at": "2026-12-29T04:22:17.792763+00:00"
 }
